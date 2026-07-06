@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:padding="20dp"
+    android:minWidth="300dp">
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="THÊM KHOẢN CHI"
+        android:textSize="20sp"
+        android:textStyle="bold"
+        android:gravity="center"
+        android:textColor="#D32F2F"
+        android:layout_marginBottom="15dp"/>
+
+    <EditText
+        android:id="@+id/edtTenChi"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:hint="Tên khoản chi (VD: Ăn sáng)"
+        android:layout_marginBottom="10dp"/>
+
+    <EditText
+        android:id="@+id/edtTienChi"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:hint="Số tiền (VD: 30000)"
+        android:inputType="number"
+        android:layout_marginBottom="15dp"/>
+
+    <TextView
+        android:id="@+id/tvNgayChi"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Hôm nay: 2025-..."
+        android:textSize="16sp"
+        android:padding="12dp"
+        android:background="#EEEEEE"
+        android:drawableEnd="@android:drawable/ic_menu_my_calendar"
+        android:gravity="center_vertical"
+        android:layout_marginBottom="25dp"/>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="end">
+
+        <Button
+            android:id="@+id/btnHuyChi"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Hủy"
+            android:backgroundTint="#9E9E9E"
+            android:layout_marginEnd="10dp"/>
+
+        <Button
+            android:id="@+id/btnLuuChi"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Lưu"
+            android:backgroundTint="#D32F2F"/>
+    </LinearLayout>
+
+</LinearLayout>

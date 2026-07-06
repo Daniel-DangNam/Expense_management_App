@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:id="@+id/menu_chot_so"
+        android:title="Chốt sổ &amp; Xóa chi tiết tháng" />
+
+    <item
+        android:id="@+id/menu_dang_xuat"
+        android:title="Đăng xuất" />
+</menu>

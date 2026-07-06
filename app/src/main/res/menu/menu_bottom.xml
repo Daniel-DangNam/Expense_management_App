@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:id="@+id/nav_thu"
+        android:icon="@android:drawable/ic_menu_add"
+        android:title="Khoản Thu" />
+
+    <item
+        android:id="@+id/nav_chi"
+        android:icon="@android:drawable/ic_delete"
+        android:title="Khoản Chi" />
+
+    <item
+        android:id="@+id/nav_thongke"
+        android:icon="@android:drawable/ic_menu_sort_by_size"
+        android:title="Thống Kê" />
+</menu>
