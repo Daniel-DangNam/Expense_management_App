@@ -20,12 +20,18 @@ import androidx.annotation.Nullable;
 import androidx.appcompat.widget.PopupMenu;
 import androidx.fragment.app.Fragment;
 
+import com.github.mikephil.charting.charts.BarChart;
 import com.github.mikephil.charting.charts.PieChart;
-import com.github.mikephil.charting.components.Legend;
+import com.github.mikephil.charting.components.XAxis;
+import com.github.mikephil.charting.data.BarData;
+import com.github.mikephil.charting.data.BarDataSet;
+import com.github.mikephil.charting.data.BarEntry;
 import com.github.mikephil.charting.data.PieData;
 import com.github.mikephil.charting.data.PieDataSet;
 import com.github.mikephil.charting.data.PieEntry;
+import com.github.mikephil.charting.formatter.IndexAxisValueFormatter;
 import com.github.mikephil.charting.formatter.PercentFormatter;
+import com.github.mikephil.charting.formatter.ValueFormatter;
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
 
 import java.text.DecimalFormat;
@@ -37,6 +43,7 @@ public class fragment_thong_ke extends Fragment {
     TextView tvTongThu, tvTongChi, tvSoDu, tvThoiGian;
     FloatingActionButton fab;
     PieChart pieChart;
+    BarChart barChart;
     ImageView imgMore;
     DatabaseHelper db;
 
@@ -56,11 +63,15 @@ public class fragment_thong_ke extends Fragment {
         tvThoiGian = view.findViewById(R.id.tvThoiGianHienTai);
         fab = view.findViewById(R.id.fab_thong_ke);
         pieChart = view.findViewById(R.id.pieChart);
+        barChart = view.findViewById(R.id.barChart);
         imgMore = view.findViewById(R.id.imgMore);
 
         db = new DatabaseHelper(getContext());
 
-        // 2. LẤY USERNAME TỪ BỘ NHỚ
+        // 2. Khởi tạo biểu đồ
+        setupPieChart();
+
+        // 3. LẤY USERNAME TỪ BỘ NHỚ
         SharedPreferences prefs = getActivity().getSharedPreferences("UserPrefs", Context.MODE_PRIVATE);
         currentUsername = prefs.getString("USERNAME", "");
 
@@ -115,13 +126,17 @@ public class fragment_thong_ke extends Fragment {
                 .setTitle("Đăng xuất")
                 .setMessage("Bạn có chắc chắn muốn đăng xuất?")
                 .setPositiveButton("CÓ", (dialog, which) -> {
-                    // Xóa SharedPreferences
-                    SharedPreferences prefs = getActivity().getSharedPreferences("UserPrefs", Context.MODE_PRIVATE);
-                    SharedPreferences.Editor editor = prefs.edit();
-                    editor.clear();
-                    editor.apply();
+                    // 1. Đăng xuất Firebase (QUAN TRỌNG)
+                    com.google.firebase.auth.FirebaseAuth.getInstance().signOut();
 
-                    // Chuyển về màn hình Login & Xóa lịch sử Activity
+                    // 2. Xóa các SharedPreferences
+                    SharedPreferences userPrefs = getActivity().getSharedPreferences("UserPrefs", Context.MODE_PRIVATE);
+                    userPrefs.edit().clear().apply();
+
+                    SharedPreferences appPrefs = getActivity().getSharedPreferences("AppPrefs", Context.MODE_PRIVATE);
+                    appPrefs.edit().clear().apply();
+
+                    // 3. Chuyển về màn hình Login & Xóa lịch sử Activity
                     Intent intent = new Intent(getContext(), LoginActivity.class);
                     intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
                     startActivity(intent);
@@ -148,6 +163,52 @@ public class fragment_thong_ke extends Fragment {
                 .show();
     }
 
+    // --- VẼ BIỂU ĐỒ CỘT (SO SÁNH 12 THÁNG) ---
+    private void setupBarChart(String year) {
+        long[] data = db.getMonthlyExpenseByYear(year, currentUsername);
+        ArrayList<BarEntry> entries = new ArrayList<>();
+
+        for (int i = 0; i < 12; i++) {
+            entries.add(new BarEntry(i, data[i]));
+        }
+
+        BarDataSet dataSet = new BarDataSet(entries, "Chi tiêu hàng tháng");
+        dataSet.setColor(Color.parseColor("#D32F2F")); // Màu đỏ cho chi tiêu
+        dataSet.setDrawValues(false); // Ẩn các con số trên đầu cột để tránh trùng lặp
+
+        BarData barData = new BarData(dataSet);
+        barChart.setData(barData);
+
+        // Cấu hình trục X
+        String[] labels = {"T1", "T2", "T3", "T4", "T5", "T6", "T7", "T8", "T9", "T10", "T11", "T12"};
+        XAxis xAxis = barChart.getXAxis();
+        xAxis.setValueFormatter(new IndexAxisValueFormatter(labels));
+        xAxis.setPosition(XAxis.XAxisPosition.BOTTOM);
+        xAxis.setDrawGridLines(false);
+        xAxis.setGranularity(1f);
+        xAxis.setLabelCount(12); // Ép hiển thị đầy đủ 12 tháng
+
+        // Cấu hình trục Y (bên trái)
+        barChart.getAxisLeft().setDrawGridLines(true);
+        barChart.getAxisLeft().setAxisMinimum(0f); // Bắt đầu từ 0
+        barChart.getAxisLeft().setValueFormatter(new ValueFormatter() {
+            @Override
+            public String getFormattedValue(float value) {
+                if (value >= 1000000) {
+                    return (value / 1000000) + "Tr"; // Ví dụ: 5,000,000 -> 5Tr
+                } else if (value >= 1000) {
+                    return (value / 1000) + "k";   // Ví dụ: 100,000 -> 100k
+                }
+                return String.valueOf((int)value);
+            }
+        });
+
+        barChart.getAxisRight().setEnabled(false); // Ẩn trục bên phải cho đẹp
+        barChart.getDescription().setEnabled(false);
+        barChart.animateY(1000);
+        barChart.invalidate();
+    }
+
     // --- TÍNH TOÁN & HIỂN THỊ ---
     private void tinhToanVaHienThi(String thang, String nam) {
         currentMonth = thang;
@@ -170,6 +231,24 @@ public class fragment_thong_ke extends Fragment {
         }
 
         drawPieChartTongQuat(tongThu, tongChi, soDu);
+        setupBarChart(nam); // Cập nhật biểu đồ cột theo năm
+    }
+
+    private void setupPieChart() {
+        pieChart.setUsePercentValues(true);
+        pieChart.getDescription().setEnabled(false);
+        pieChart.setExtraOffsets(5, 10, 5, 5);
+
+        pieChart.setDrawHoleEnabled(true);
+        pieChart.setHoleColor(Color.WHITE);
+        pieChart.setCenterText("Tài Chính");
+        pieChart.setCenterTextSize(18f);
+
+        // Ẩn Legend (Chú thích)
+        pieChart.getLegend().setEnabled(false);
+
+        // Hiệu ứng xoay
+        pieChart.animateY(1400);
     }
 
     // --- VẼ BIỂU ĐỒ TRÒN ---
@@ -178,11 +257,6 @@ public class fragment_thong_ke extends Fragment {
 
         if (tongChi > 0) entries.add(new PieEntry(tongChi, "Tổng Chi"));
         if (soDu > 0) entries.add(new PieEntry(soDu, "Số Dư"));
-
-        // Nếu âm tiền (Chi > Thu)
-        if (soDu < 0 && tongChi > 0) {
-            // Chỉ hiện full Chi, ko hiện số dư âm
-        }
 
         if (entries.isEmpty()) {
             pieChart.clear();
@@ -204,18 +278,7 @@ public class fragment_thong_ke extends Fragment {
         PieData data = new PieData(dataSet);
         pieChart.setData(data);
 
-        pieChart.setUsePercentValues(true);
-        pieChart.getDescription().setEnabled(false);
-        pieChart.setCenterText("Tài Chính");
-        pieChart.setCenterTextSize(16f);
-        pieChart.animateY(1000);
-
-        Legend l = pieChart.getLegend();
-        l.setVerticalAlignment(Legend.LegendVerticalAlignment.TOP);
-        l.setHorizontalAlignment(Legend.LegendHorizontalAlignment.RIGHT);
-        l.setOrientation(Legend.LegendOrientation.VERTICAL);
-        l.setDrawInside(false);
-
+        // Cập nhật lại biểu đồ
         pieChart.invalidate();
     }
 

@@ -5,12 +5,14 @@ public class KhoanChi {
     private String ten;
     private String tien;
     private String ngay;
+    private String category;
 
-    public KhoanChi(int id, String ten, String tien, String ngay) {
+    public KhoanChi(int id, String ten, String tien, String ngay, String category) {
         this.id = id;
         this.ten = ten;
         this.tien = tien;
         this.ngay = ngay;
+        this.category = category;
     }
 
     // Getter và Setter
@@ -22,4 +24,6 @@ public class KhoanChi {
     public void setTien(String tien) { this.tien = tien; }
     public String getNgay() { return ngay; }
     public void setNgay(String ngay) { this.ngay = ngay; }
+    public String getCategory() { return category; }
+    public void setCategory(String category) { this.category = category; }
 }

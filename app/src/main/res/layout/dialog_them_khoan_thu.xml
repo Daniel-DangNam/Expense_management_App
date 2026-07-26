@@ -29,6 +29,20 @@
         android:layout_height="wrap_content"
         android:hint="Số tiền (VD: 5000000)"
         android:inputType="number"
+        android:layout_marginBottom="10dp"/>
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Danh mục:"
+        android:textSize="14sp"
+        android:layout_marginBottom="5dp"/>
+
+    <Spinner
+        android:id="@+id/spinnerCategory"
+        android:layout_width="match_parent"
+        android:layout_height="45dp"
+        android:background="@android:drawable/btn_dropdown"
         android:layout_marginBottom="15dp"/>
 
     <TextView

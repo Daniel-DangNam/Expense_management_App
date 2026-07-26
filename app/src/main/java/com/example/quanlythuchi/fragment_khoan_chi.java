@@ -8,10 +8,12 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.ListView;
+import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -27,6 +29,7 @@ import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.Locale;
 
 public class fragment_khoan_chi extends Fragment {
@@ -70,7 +73,22 @@ public class fragment_khoan_chi extends Fragment {
 
     private void loadData() {
         arrayList = db.getAllKhoanChi(currentUsername);
-        adapter = new KhoanChiAdapter(getContext(), R.layout.dong_khoan_chi, arrayList);
+
+        // Tính tổng tiền theo từng danh mục
+        HashMap<String, Long> categoryTotals = new HashMap<>();
+        for (KhoanChi chi : arrayList) {
+            String cat = chi.getCategory();
+            long amount = 0;
+            try { amount = Long.parseLong(chi.getTien()); } catch (Exception e) {}
+
+            if (categoryTotals.containsKey(cat)) {
+                categoryTotals.put(cat, categoryTotals.get(cat) + amount);
+            } else {
+                categoryTotals.put(cat, amount);
+            }
+        }
+
+        adapter = new KhoanChiAdapter(getContext(), R.layout.dong_khoan_chi, arrayList, categoryTotals);
         lvKhoanChi.setAdapter(adapter);
     }
 
@@ -135,8 +153,15 @@ public class fragment_khoan_chi extends Fragment {
         EditText edtTen = view.findViewById(R.id.edtTenChi);
         EditText edtTien = view.findViewById(R.id.edtTienChi);
         TextView tvNgay = view.findViewById(R.id.tvNgayChi);
+        Spinner spinnerCategory = view.findViewById(R.id.spinnerCategory);
         Button btnLuu = view.findViewById(R.id.btnLuuChi);
         Button btnHuy = view.findViewById(R.id.btnHuyChi);
+
+        // Danh sách danh mục Chi
+        String[] categories = {"Ăn uống", "Mua sắm", "Di chuyển", "Hóa đơn", "Chi cố định", "Chi phát sinh (Quỹ...)", "Khác"};
+        ArrayAdapter<String> spinnerAdapter = new ArrayAdapter<>(getContext(), android.R.layout.simple_spinner_item, categories);
+        spinnerAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        spinnerCategory.setAdapter(spinnerAdapter);
 
         final Calendar calendar = Calendar.getInstance();
         final SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd", Locale.getDefault());
@@ -146,9 +171,18 @@ public class fragment_khoan_chi extends Fragment {
             edtTien.setText(khoanChi.getTien());
             tvNgay.setText(khoanChi.getNgay());
             btnLuu.setText("CẬP NHẬT");
+
+            // Chọn lại danh mục cũ
+            for (int i = 0; i < categories.length; i++) {
+                if (categories[i].equals(khoanChi.getCategory())) {
+                    spinnerCategory.setSelection(i);
+                    break;
+                }
+            }
         } else {
             tvNgay.setText(sdf.format(calendar.getTime()));
             btnLuu.setText("LƯU");
+            spinnerCategory.setSelection(categories.length - 1); // Mặc định là Khác
         }
 
         tvNgay.setOnClickListener(v -> {
@@ -162,18 +196,19 @@ public class fragment_khoan_chi extends Fragment {
             String ten = edtTen.getText().toString();
             String tien = edtTien.getText().toString();
             String ngay = tvNgay.getText().toString();
+            String category = spinnerCategory.getSelectedItem().toString();
 
             if (ten.isEmpty() || tien.isEmpty()) {
                 Toast.makeText(getContext(), "Vui lòng nhập đủ thông tin", Toast.LENGTH_SHORT).show();
             } else {
                 if (khoanChi == null) {
-                    if (db.addKhoanChi(ten, tien, ngay, currentUsername)) {
+                    if (db.addKhoanChi(ten, tien, ngay, currentUsername, category)) {
                         Toast.makeText(getContext(), "Đã thêm!", Toast.LENGTH_SHORT).show();
                         loadData();
                         dialog.dismiss();
                     }
                 } else {
-                    if (db.updateKhoanChi(khoanChi.getId(), ten, tien, ngay)) {
+                    if (db.updateKhoanChi(khoanChi.getId(), ten, tien, ngay, category)) {
                         Toast.makeText(getContext(), "Đã cập nhật!", Toast.LENGTH_SHORT).show();
                         loadData();
                         dialog.dismiss();

@@ -88,15 +88,18 @@ public class MainActivity extends AppCompatActivity {
                 .setTitle("Đăng xuất")
                 .setMessage("Bạn có chắc chắn muốn đăng xuất không?")
                 .setPositiveButton("CÓ", (dialog, which) -> {
-                    // 1. Xóa thông tin người dùng đang lưu trong máy
-                    SharedPreferences sharedPreferences = getSharedPreferences("UserPrefs", Context.MODE_PRIVATE);
-                    SharedPreferences.Editor editor = sharedPreferences.edit();
-                    editor.clear(); // Xóa sạch
-                    editor.apply();
+                    // 1. Đăng xuất Firebase (QUAN TRỌNG)
+                    com.google.firebase.auth.FirebaseAuth.getInstance().signOut();
 
-                    // 2. Chuyển về màn hình đăng nhập
+                    // 2. Xóa sạch các thông tin lưu trong máy
+                    SharedPreferences userPrefs = getSharedPreferences("UserPrefs", Context.MODE_PRIVATE);
+                    userPrefs.edit().clear().apply();
+
+                    SharedPreferences appPrefs = getSharedPreferences("AppPrefs", Context.MODE_PRIVATE);
+                    appPrefs.edit().clear().apply();
+
+                    // 3. Chuyển về màn hình đăng nhập
                     Intent intent = new Intent(MainActivity.this, LoginActivity.class);
-                    // Dòng này giúp xóa hết các Activity cũ, ngăn không cho bấm Back quay lại
                     intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
                     startActivity(intent);
                     finish();

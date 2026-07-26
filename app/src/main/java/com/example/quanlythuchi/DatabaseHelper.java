@@ -11,7 +11,7 @@ import java.util.ArrayList;
 public class DatabaseHelper extends SQLiteOpenHelper {
 
     public static final String DATABASE_NAME = "QuanLyChiTieu.db";
-    public static final int DATABASE_VERSION = 3; // Tăng version lên
+    public static final int DATABASE_VERSION = 4; // Tăng version lên 4
 
     // Bảng User
     public static final String TABLE_USER = "users";
@@ -27,7 +27,8 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     public static final String COL_THU_TEN = "TEN";
     public static final String COL_THU_TIEN = "TIEN";
     public static final String COL_THU_NGAY = "NGAY";
-    public static final String COL_THU_USER = "USER_NAME"; // <--- Cột lưu chủ sở hữu
+    public static final String COL_THU_USER = "USER_NAME";
+    public static final String COL_THU_CATEGORY = "CATEGORY"; // Cột mới
 
     // Bảng Chi
     public static final String TABLE_CHI = "khoanchi";
@@ -35,7 +36,8 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     public static final String COL_CHI_TEN = "TEN";
     public static final String COL_CHI_TIEN = "TIEN";
     public static final String COL_CHI_NGAY = "NGAY";
-    public static final String COL_CHI_USER = "USER_NAME"; // <--- Cột lưu chủ sở hữu
+    public static final String COL_CHI_USER = "USER_NAME";
+    public static final String COL_CHI_CATEGORY = "CATEGORY"; // Cột mới
 
     // Bảng Lịch Sử
     public static final String TABLE_LICH_SU = "lichsu";
@@ -51,19 +53,28 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     @Override
     public void onCreate(SQLiteDatabase db) {
         db.execSQL("CREATE TABLE " + TABLE_USER + " (ID INTEGER PRIMARY KEY AUTOINCREMENT, USERNAME TEXT, PASSWORD TEXT, FULLNAME TEXT, PHONE TEXT, EMAIL TEXT)");
-        // Thêm cột USER_NAME vào các bảng
-        db.execSQL("CREATE TABLE " + TABLE_THU + " (ID INTEGER PRIMARY KEY AUTOINCREMENT, TEN TEXT, TIEN TEXT, NGAY TEXT, USER_NAME TEXT)");
-        db.execSQL("CREATE TABLE " + TABLE_CHI + " (ID INTEGER PRIMARY KEY AUTOINCREMENT, TEN TEXT, TIEN TEXT, NGAY TEXT, USER_NAME TEXT)");
+        db.execSQL("CREATE TABLE " + TABLE_THU + " (ID INTEGER PRIMARY KEY AUTOINCREMENT, TEN TEXT, TIEN TEXT, NGAY TEXT, USER_NAME TEXT, CATEGORY TEXT)");
+        db.execSQL("CREATE TABLE " + TABLE_CHI + " (ID INTEGER PRIMARY KEY AUTOINCREMENT, TEN TEXT, TIEN TEXT, NGAY TEXT, USER_NAME TEXT, CATEGORY TEXT)");
         db.execSQL("CREATE TABLE " + TABLE_LICH_SU + " (ID INTEGER PRIMARY KEY AUTOINCREMENT, THANG TEXT, TONG_THU TEXT, TONG_CHI TEXT, USER_NAME TEXT)");
     }
 
     @Override
     public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
-        db.execSQL("DROP TABLE IF EXISTS " + TABLE_USER);
-        db.execSQL("DROP TABLE IF EXISTS " + TABLE_THU);
-        db.execSQL("DROP TABLE IF EXISTS " + TABLE_CHI);
-        db.execSQL("DROP TABLE IF EXISTS " + TABLE_LICH_SU);
-        onCreate(db);
+        if (oldVersion < 4) {
+            // Thêm cột CATEGORY vào bảng hiện có mà không xóa dữ liệu
+            try {
+                db.execSQL("ALTER TABLE " + TABLE_THU + " ADD COLUMN " + COL_THU_CATEGORY + " TEXT DEFAULT 'Khác'");
+                db.execSQL("ALTER TABLE " + TABLE_CHI + " ADD COLUMN " + COL_CHI_CATEGORY + " TEXT DEFAULT 'Khác'");
+            } catch (Exception e) {
+                // Nếu bảng chưa có thì onCreate sẽ tạo, hoặc xử lý lỗi nếu cần
+            }
+        } else {
+            db.execSQL("DROP TABLE IF EXISTS " + TABLE_USER);
+            db.execSQL("DROP TABLE IF EXISTS " + TABLE_THU);
+            db.execSQL("DROP TABLE IF EXISTS " + TABLE_CHI);
+            db.execSQL("DROP TABLE IF EXISTS " + TABLE_LICH_SU);
+            onCreate(db);
+        }
     }
 
     // --- USER (Giữ nguyên) ---
@@ -106,24 +117,25 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     }
 
     // --- KHOẢN THU (CÓ USERNAME) ---
-    public boolean addKhoanThu(String ten, String tien, String ngay, String username) {
+    public boolean addKhoanThu(String ten, String tien, String ngay, String username, String category) {
         SQLiteDatabase db = this.getWritableDatabase();
         ContentValues cv = new ContentValues();
         cv.put(COL_THU_TEN, ten);
         cv.put(COL_THU_TIEN, tien);
         cv.put(COL_THU_NGAY, ngay);
-        cv.put(COL_THU_USER, username); // Lưu người dùng
+        cv.put(COL_THU_USER, username);
+        cv.put(COL_THU_CATEGORY, category);
         return db.insert(TABLE_THU, null, cv) != -1;
     }
 
     public ArrayList<KhoanThu> getAllKhoanThu(String username) {
         ArrayList<KhoanThu> list = new ArrayList<>();
         SQLiteDatabase db = this.getReadableDatabase();
-        // Lọc theo User
-        Cursor cursor = db.rawQuery("SELECT * FROM " + TABLE_THU + " WHERE " + COL_THU_USER + "=?", new String[]{username});
+        // Sắp xếp theo Danh mục và Ngày mới nhất
+        Cursor cursor = db.rawQuery("SELECT * FROM " + TABLE_THU + " WHERE " + COL_THU_USER + "=? ORDER BY " + COL_THU_CATEGORY + " ASC, " + COL_THU_NGAY + " DESC", new String[]{username});
         if (cursor.moveToFirst()) {
             do {
-                list.add(new KhoanThu(cursor.getInt(0), cursor.getString(1), cursor.getString(2), cursor.getString(3)));
+                list.add(new KhoanThu(cursor.getInt(0), cursor.getString(1), cursor.getString(2), cursor.getString(3), cursor.getString(5)));
             } while (cursor.moveToNext());
         }
         cursor.close();
@@ -131,24 +143,25 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     }
 
     // --- KHOẢN CHI (CÓ USERNAME) ---
-    public boolean addKhoanChi(String ten, String tien, String ngay, String username) {
+    public boolean addKhoanChi(String ten, String tien, String ngay, String username, String category) {
         SQLiteDatabase db = this.getWritableDatabase();
         ContentValues cv = new ContentValues();
         cv.put(COL_CHI_TEN, ten);
         cv.put(COL_CHI_TIEN, tien);
         cv.put(COL_CHI_NGAY, ngay);
-        cv.put(COL_CHI_USER, username); // Lưu người dùng
+        cv.put(COL_CHI_USER, username);
+        cv.put(COL_CHI_CATEGORY, category);
         return db.insert(TABLE_CHI, null, cv) != -1;
     }
 
     public ArrayList<KhoanChi> getAllKhoanChi(String username) {
         ArrayList<KhoanChi> list = new ArrayList<>();
         SQLiteDatabase db = this.getReadableDatabase();
-        // Lọc theo User
-        Cursor cursor = db.rawQuery("SELECT * FROM " + TABLE_CHI + " WHERE " + COL_CHI_USER + "=?", new String[]{username});
+        // Sắp xếp theo Danh mục và Ngày mới nhất
+        Cursor cursor = db.rawQuery("SELECT * FROM " + TABLE_CHI + " WHERE " + COL_CHI_USER + "=? ORDER BY " + COL_CHI_CATEGORY + " ASC, " + COL_CHI_NGAY + " DESC", new String[]{username});
         if (cursor.moveToFirst()) {
             do {
-                list.add(new KhoanChi(cursor.getInt(0), cursor.getString(1), cursor.getString(2), cursor.getString(3)));
+                list.add(new KhoanChi(cursor.getInt(0), cursor.getString(1), cursor.getString(2), cursor.getString(3), cursor.getString(5)));
             } while (cursor.moveToNext());
         }
         cursor.close();
@@ -279,23 +292,34 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     // --- THÊM 2 HÀM NÀY VÀO CUỐI DatabaseHelper.java ---
 
     // 1. Hàm cập nhật Khoản Thu
-    public boolean updateKhoanThu(int id, String ten, String tien, String ngay) {
+    public boolean updateKhoanThu(int id, String ten, String tien, String ngay, String category) {
         SQLiteDatabase db = this.getWritableDatabase();
         ContentValues cv = new ContentValues();
         cv.put(COL_THU_TEN, ten);
         cv.put(COL_THU_TIEN, tien);
         cv.put(COL_THU_NGAY, ngay);
-        // Tìm dòng có ID tương ứng để sửa
+        cv.put(COL_THU_CATEGORY, category);
         return db.update(TABLE_THU, cv, "ID=?", new String[]{String.valueOf(id)}) > 0;
     }
 
     // 2. Hàm cập nhật Khoản Chi
-    public boolean updateKhoanChi(int id, String ten, String tien, String ngay) {
+    public boolean updateKhoanChi(int id, String ten, String tien, String ngay, String category) {
         SQLiteDatabase db = this.getWritableDatabase();
         ContentValues cv = new ContentValues();
         cv.put(COL_CHI_TEN, ten);
         cv.put(COL_CHI_TIEN, tien);
         cv.put(COL_CHI_NGAY, ngay);
+        cv.put(COL_CHI_CATEGORY, category);
         return db.update(TABLE_CHI, cv, "ID=?", new String[]{String.valueOf(id)}) > 0;
+    }
+
+    // --- HÀM LẤY CHI TIÊU 12 THÁNG TRONG NĂM ---
+    public long[] getMonthlyExpenseByYear(String year, String username) {
+        long[] monthlyData = new long[12];
+        for (int i = 1; i <= 12; i++) {
+            // Tái sử dụng hàm getTongChi đã có (tính cả chi tiết và lịch sử)
+            monthlyData[i - 1] = getTongChi(String.valueOf(i), year, username);
+        }
+        return monthlyData;
     }
 }
