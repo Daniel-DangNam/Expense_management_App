@@ -15,10 +15,12 @@ import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentTransaction;
 
 import com.google.android.material.bottomnavigation.BottomNavigationView;
+import com.google.android.material.floatingactionbutton.FloatingActionButton;
 
 public class MainActivity extends AppCompatActivity {
 
     BottomNavigationView bottomNavigationView;
+    FloatingActionButton fabChatAI;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -27,9 +29,16 @@ public class MainActivity extends AppCompatActivity {
 
         // Ánh xạ thanh điều hướng
         bottomNavigationView = findViewById(R.id.bottom_navigation);
+        fabChatAI = findViewById(R.id.fabChatAI);
 
         // Mặc định khi mở App sẽ load màn hình Khoản Thu
         loadFragment(new fragment_khoan_thu());
+
+        // Bắt sự kiện bấm nút Chat AI
+        fabChatAI.setOnClickListener(v -> {
+            Intent intent = new Intent(MainActivity.this, ChatActivity.class);
+            startActivity(intent);
+        });
 
         // Bắt sự kiện bấm vào thanh điều hướng
         bottomNavigationView.setOnItemSelectedListener(item -> {
@@ -92,11 +101,16 @@ public class MainActivity extends AppCompatActivity {
                     com.google.firebase.auth.FirebaseAuth.getInstance().signOut();
 
                     // 2. Xóa sạch các thông tin lưu trong máy
-                    SharedPreferences userPrefs = getSharedPreferences("UserPrefs", Context.MODE_PRIVATE);
-                    userPrefs.edit().clear().apply();
+                    // Lấy username hiện tại trước khi xóa
+                    SharedPreferences userPrefs = getSharedPreferences("UserPrefs", MODE_PRIVATE);
+                    String currentUsername = userPrefs.getString("USERNAME", "");
 
-                    SharedPreferences appPrefs = getSharedPreferences("AppPrefs", Context.MODE_PRIVATE);
-                    appPrefs.edit().clear().apply();
+// XÓA SẠCH LỊCH SỬ CHAT CỦA USER NÀY
+                    SharedPreferences chatPrefs = getSharedPreferences("ChatHistory_" + currentUsername, MODE_PRIVATE);
+                    chatPrefs.edit().clear().apply();
+
+// Sau đó thực hiện các lệnh đăng xuất của bạn (chuyển qua LoginActivity)
+// ...
 
                     // 3. Chuyển về màn hình đăng nhập
                     Intent intent = new Intent(MainActivity.this, LoginActivity.class);

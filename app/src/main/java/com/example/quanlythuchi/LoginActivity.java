@@ -26,7 +26,6 @@ public class LoginActivity extends AppCompatActivity {
 
     private EditText edtUser, edtPass;
     private Button btnLogin, btnRegister;
-    private TextView tvForgot;
     private ProgressBar progressLogin;
     private DatabaseHelper db;
     private FirebaseAuth mAuth;
@@ -44,7 +43,7 @@ public class LoginActivity extends AppCompatActivity {
         edtPass = findViewById(R.id.edtPasswordLogin);
         btnLogin = findViewById(R.id.btnLogin);
         btnRegister = findViewById(R.id.btnRegister);
-        tvForgot = findViewById(R.id.tvForgotPassword);
+        TextView tvForgot = findViewById(R.id.tvForgotPassword);
         progressLogin = findViewById(R.id.progressLogin);
 
         db = new DatabaseHelper(this);
